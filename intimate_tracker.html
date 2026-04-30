@@ -1,0 +1,1055 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>💕 亲密时光 · 健康记录</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Noto Sans SC', sans-serif; }
+        .fade-in { animation: fadeIn 0.3s ease-in; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .slide-in { animation: slideIn 0.3s ease-out; }
+        @keyframes slideIn { from { transform: translateX(100%); } to { transform: translateX(0); } }
+        .heart-beat { animation: heartbeat 1.5s ease-in-out infinite; }
+        @keyframes heartbeat { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1); } }
+        .calendar-day { transition: all 0.2s; }
+        .calendar-day:hover { transform: scale(1.05); z-index: 10; }
+        .emoji-bounce { animation: bounce 2s infinite; }
+        @keyframes bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+        .glass-panel { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); }
+        .hide-scrollbar::-webkit-scrollbar { display: none; }
+        .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        .score-btn { transition: all 0.2s; }
+        .score-btn:hover { transform: scale(1.1); }
+        .score-btn.selected { transform: scale(1.15); box-shadow: 0 4px 12px rgba(236, 72, 153, 0.3); }
+        .sparkle { animation: sparkle 3s ease-in-out infinite; }
+        @keyframes sparkle { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-rose-50 via-pink-50 to-purple-50 min-h-screen text-gray-800">
+
+    <!-- 🔒 密码保护层 -->
+    <div id="lockScreen" class="fixed inset-0 z-50 flex items-center justify-center bg-gradient-to-br from-rose-100 via-pink-200 to-purple-200">
+        <div class="glass-panel rounded-3xl shadow-2xl p-8 max-w-md w-full mx-4 text-center border border-pink-200">
+            <div class="text-6xl mb-4 emoji-bounce">🔐</div>
+            <h2 class="text-2xl font-bold text-gray-800 mb-2">✨ 私密空间 ✨</h2>
+            <p class="text-gray-600 mb-6">🔑 请输入访问密码</p>
+            <div class="flex justify-center gap-2 mb-6">
+                <input type="password" id="lockPassword1" class="w-12 h-12 text-center text-2xl rounded-xl border-2 border-pink-200 focus:border-pink-500 focus:outline-none" maxlength="1" oninput="movePin(1)">
+                <input type="password" id="lockPassword2" class="w-12 h-12 text-center text-2xl rounded-xl border-2 border-pink-200 focus:border-pink-500 focus:outline-none" maxlength="1" oninput="movePin(2)">
+                <input type="password" id="lockPassword3" class="w-12 h-12 text-center text-2xl rounded-xl border-2 border-pink-200 focus:border-pink-500 focus:outline-none" maxlength="1" oninput="movePin(3)">
+                <input type="password" id="lockPassword4" class="w-12 h-12 text-center text-2xl rounded-xl border-2 border-pink-200 focus:border-pink-500 focus:outline-none" maxlength="1" oninput="checkPin()">
+            </div>
+            <button onclick="unlockApp()" class="w-full bg-gradient-to-r from-pink-500 to-rose-500 text-white py-3 rounded-xl font-semibold hover:shadow-lg transition-all">🚀 进入</button>
+            <p class="text-xs text-gray-500 mt-4">💡 默认密码: 0000 (可在设置中修改)</p>
+        </div>
+    </div>
+
+    <!-- 🏠 主应用 -->
+    <div id="app" class="hidden">
+        <!-- 顶部导航 -->
+        <nav class="sticky top-0 z-40 glass-panel border-b border-pink-100 shadow-sm">
+            <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <span class="text-2xl heart-beat">💖</span>
+                    <h1 class="text-xl font-bold bg-gradient-to-r from-pink-600 to-rose-600 bg-clip-text text-transparent">💕 亲密时光</h1>
+                </div>
+                <div class="flex gap-2">
+                    <button onclick="showView('calendar')" class="px-4 py-2 rounded-lg text-sm font-medium transition-all hover:bg-pink-50 text-gray-700 flex items-center gap-1" id="nav-calendar">📅 日历</button>
+                    <button onclick="showView('stats')" class="px-4 py-2 rounded-lg text-sm font-medium transition-all hover:bg-pink-50 text-gray-700 flex items-center gap-1" id="nav-stats">📊 统计</button>
+                    <button onclick="showView('settings')" class="px-4 py-2 rounded-lg text-sm font-medium transition-all hover:bg-pink-50 text-gray-700 flex items-center gap-1" id="nav-settings">⚙️ 设置</button>
+                </div>
+            </div>
+        </nav>
+
+        <div class="max-w-6xl mx-auto px-4 py-6 pb-24">
+
+            <!-- 📅 日历视图 -->
+            <div id="view-calendar" class="fade-in">
+                <div class="flex items-center justify-between mb-6">
+                    <button onclick="changeMonth(-1)" class="p-3 rounded-full hover:bg-pink-100 transition-colors text-2xl">👈</button>
+                    <h2 id="currentMonth" class="text-2xl font-bold text-gray-800"></h2>
+                    <button onclick="changeMonth(1)" class="p-3 rounded-full hover:bg-pink-100 transition-colors text-2xl">👉</button>
+                </div>
+
+                <!-- 图例 -->
+                <div class="flex flex-wrap gap-3 mb-4 text-sm bg-white rounded-2xl p-4 shadow-sm">
+                    <div class="flex items-center gap-1"><div class="w-4 h-4 rounded-full bg-rose-500"></div><span>🩸 经期</span></div>
+                    <div class="flex items-center gap-1"><div class="w-4 h-4 rounded-full bg-amber-400"></div><span>🥚 排卵期</span></div>
+                    <div class="flex items-center gap-1"><div class="w-4 h-4 rounded-full bg-pink-500"></div><span>💕 亲密记录</span></div>
+                    <div class="flex items-center gap-1"><div class="w-4 h-4 rounded-full bg-pink-200"></div><span>🔮 经期预测</span></div>
+                </div>
+
+                <!-- 日历网格 -->
+                <div class="bg-white rounded-2xl shadow-lg p-4 mb-6 border border-pink-100">
+                    <div class="grid grid-cols-7 gap-1 mb-2">
+                        <div class="text-center text-sm font-medium text-rose-500 py-2">☀️ 日</div>
+                        <div class="text-center text-sm font-medium text-gray-500 py-2">一</div>
+                        <div class="text-center text-sm font-medium text-gray-500 py-2">二</div>
+                        <div class="text-center text-sm font-medium text-gray-500 py-2">三</div>
+                        <div class="text-center text-sm font-medium text-gray-500 py-2">四</div>
+                        <div class="text-center text-sm font-medium text-gray-500 py-2">五</div>
+                        <div class="text-center text-sm font-medium text-rose-500 py-2">六</div>
+                    </div>
+                    <div id="calendarGrid" class="grid grid-cols-7 gap-1"></div>
+                </div>
+
+                <!-- 今日快捷操作 -->
+                <div class="grid grid-cols-2 gap-4">
+                    <button onclick="openQuickAdd('intimate')" class="bg-gradient-to-br from-pink-500 to-rose-500 text-white p-6 rounded-2xl shadow-lg hover:shadow-xl transition-all transform hover:-translate-y-1">
+                        <div class="text-4xl mb-2 emoji-bounce">💕</div>
+                        <div class="font-bold text-lg">记录亲密时光</div>
+                        <div class="text-pink-100 text-sm mt-1">📝 记录满意度与感受</div>
+                    </button>
+                    <button onclick="openQuickAdd('period')" class="bg-gradient-to-br from-rose-400 to-red-500 text-white p-6 rounded-2xl shadow-lg hover:shadow-xl transition-all transform hover:-translate-y-1">
+                        <div class="text-4xl mb-2 emoji-bounce">🩸</div>
+                        <div class="font-bold text-lg">标记经期</div>
+                        <div class="text-rose-100 text-sm mt-1">📅 记录月经开始/结束</div>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 📊 统计视图 -->
+            <div id="view-stats" class="hidden fade-in">
+                <h2 class="text-2xl font-bold text-gray-800 mb-6 flex items-center gap-2">📊 数据分析</h2>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                    <div class="bg-white rounded-2xl shadow-lg p-6 text-center border border-pink-100">
+                        <div class="text-4xl mb-2">🔥</div>
+                        <div class="text-3xl font-bold text-pink-600" id="statTotalTimes">0</div>
+                        <div class="text-gray-600 mt-1">本月次数</div>
+                    </div>
+                    <div class="bg-white rounded-2xl shadow-lg p-6 text-center border border-pink-100">
+                        <div class="text-4xl mb-2">⭐</div>
+                        <div class="text-3xl font-bold text-purple-600" id="statAvgScore">0</div>
+                        <div class="text-gray-600 mt-1">平均满意度</div>
+                    </div>
+                    <div class="bg-white rounded-2xl shadow-lg p-6 text-center border border-pink-100">
+                        <div class="text-4xl mb-2">🌙</div>
+                        <div class="text-3xl font-bold text-rose-600" id="statCycleDay">-</div>
+                        <div class="text-gray-600 mt-1">周期第几天</div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl shadow-lg p-6 mb-6 border border-pink-100">
+                    <h3 class="text-lg font-bold text-gray-800 mb-4 flex items-center gap-2">📈 满意度趋势</h3>
+                    <canvas id="satisfactionChart" height="200"></canvas>
+                </div>
+
+                <div class="bg-white rounded-2xl shadow-lg p-6 mb-6 border border-pink-100">
+                    <h3 class="text-lg font-bold text-gray-800 mb-4 flex items-center gap-2">📊 月度频率</h3>
+                    <canvas id="frequencyChart" height="200"></canvas>
+                </div>
+
+                <div class="bg-white rounded-2xl shadow-lg p-6 border border-pink-100">
+                    <h3 class="text-lg font-bold text-gray-800 mb-4 flex items-center gap-2">🎯 感受维度分析</h3>
+                    <canvas id="dimensionChart" height="200"></canvas>
+                </div>
+            </div>
+
+            <!-- ⚙️ 设置视图 -->
+            <div id="view-settings" class="hidden fade-in">
+                <h2 class="text-2xl font-bold text-gray-800 mb-6 flex items-center gap-2">⚙️ 设置</h2>
+
+                <div class="bg-white rounded-2xl shadow-lg p-6 mb-6 border border-pink-100">
+                    <h3 class="text-lg font-bold text-gray-800 mb-4 flex items-center gap-2">🔐 安全设置</h3>
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">修改访问密码</label>
+                            <input type="password" id="newPassword" class="w-full px-4 py-3 rounded-xl border border-gray-300 focus:border-pink-500 focus:outline-none" placeholder="输入4位数字密码 🔢" maxlength="4">
+                        </div>
+                        <button onclick="changePassword()" class="bg-gradient-to-r from-pink-500 to-rose-500 text-white px-6 py-3 rounded-xl hover:shadow-lg transition-all font-medium">💾 保存密码</button>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl shadow-lg p-6 mb-6 border border-pink-100">
+                    <h3 class="text-lg font-bold text-gray-800 mb-4 flex items-center gap-2">💾 数据管理</h3>
+                    <div class="space-y-3">
+                        <button onclick="exportData()" class="w-full flex items-center justify-between p-4 rounded-xl border-2 border-gray-200 hover:border-pink-300 hover:bg-pink-50 transition-all">
+                            <div class="flex items-center gap-3">
+                                <span class="text-2xl">📥</span>
+                                <div>
+                                    <div class="font-medium">导出数据</div>
+                                    <div class="text-sm text-gray-500">下载JSON备份文件 💾</div>
+                                </div>
+                            </div>
+                            <span class="text-2xl">➡️</span>
+                        </button>
+
+                        <button onclick="document.getElementById('importFile').click()" class="w-full flex items-center justify-between p-4 rounded-xl border-2 border-gray-200 hover:border-pink-300 hover:bg-pink-50 transition-all">
+                            <div class="flex items-center gap-3">
+                                <span class="text-2xl">📤</span>
+                                <div>
+                                    <div class="font-medium">导入数据</div>
+                                    <div class="text-sm text-gray-500">从JSON文件恢复 🔄</div>
+                                </div>
+                            </div>
+                            <span class="text-2xl">➡️</span>
+                        </button>
+                        <input type="file" id="importFile" class="hidden" accept=".json" onchange="importData(this)">
+
+                        <button onclick="clearAllData()" class="w-full flex items-center justify-between p-4 rounded-xl border-2 border-red-200 hover:border-red-400 hover:bg-red-50 transition-all text-red-600">
+                            <div class="flex items-center gap-3">
+                                <span class="text-2xl">🗑️</span>
+                                <div>
+                                    <div class="font-medium">清除所有数据</div>
+                                    <div class="text-sm text-red-400">⚠️ 此操作不可恢复</div>
+                                </div>
+                            </div>
+                            <span class="text-2xl">➡️</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl shadow-lg p-6 border border-pink-100">
+                    <h3 class="text-lg font-bold text-gray-800 mb-4 flex items-center gap-2">ℹ️ 关于</h3>
+                    <p class="text-gray-600 text-sm leading-relaxed">
+                        🔒 本应用为纯本地应用，所有数据仅存储在您的设备中，不会上传到任何服务器。<br><br>
+                        💡 请定期导出备份以防浏览器数据丢失。<br><br>
+                        💕 祝您生活愉快！
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 💕 添加亲密记录弹窗 -->
+    <div id="modalIntimate" class="fixed inset-0 z-50 hidden">
+        <div class="absolute inset-0 bg-black/50 backdrop-blur-sm" onclick="closeModal('modalIntimate')"></div>
+        <div class="absolute bottom-0 md:top-1/2 md:left-1/2 md:bottom-auto md:-translate-x-1/2 md:-translate-y-1/2 w-full md:w-[520px] bg-white md:rounded-3xl rounded-t-3xl shadow-2xl max-h-[90vh] overflow-y-auto slide-in">
+            <div class="sticky top-0 bg-white border-b border-pink-100 p-4 flex items-center justify-between rounded-t-3xl">
+                <h3 class="text-lg font-bold text-gray-800 flex items-center gap-2">💕 记录亲密时光</h3>
+                <button onclick="closeModal('modalIntimate')" class="p-2 hover:bg-pink-100 rounded-full transition-colors text-xl">❌</button>
+            </div>
+            <div class="p-6 space-y-6">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">📅 日期</label>
+                    <input type="date" id="intimateDate" class="w-full px-4 py-3 rounded-xl border-2 border-gray-200 focus:border-pink-500 focus:outline-none">
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">⏰ 时间</label>
+                        <select id="intimateTime" class="w-full px-4 py-3 rounded-xl border-2 border-gray-200 focus:border-pink-500 focus:outline-none">
+                            <option value="morning">🌅 早晨</option>
+                            <option value="afternoon">🌤️ 下午</option>
+                            <option value="evening">🌙 晚上</option>
+                            <option value="night">🌃 深夜</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">⏱️ 时长</label>
+                        <select id="intimateDuration" class="w-full px-4 py-3 rounded-xl border-2 border-gray-200 focus:border-pink-500 focus:outline-none">
+                            <option value="short">⚡ &lt; 15分钟</option>
+                            <option value="medium">🔥 15-30分钟</option>
+                            <option value="long">💫 30-60分钟</option>
+                            <option value="verylong">🌟 &gt; 60分钟</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- 3分制评分系统 -->
+                <div class="space-y-5">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-3">😊 您的满意度</label>
+                        <div class="flex justify-center gap-4" id="scoreA-container">
+                            <button type="button" onclick="selectScore('scoreA', 1)" class="score-btn flex flex-col items-center p-3 rounded-2xl border-2 border-gray-200 hover:border-pink-300 bg-gray-50" data-value="1">
+                                <span class="text-3xl">😕</span>
+                                <span class="text-xs mt-1 font-medium text-gray-600">一般</span>
+                            </button>
+                            <button type="button" onclick="selectScore('scoreA', 2)" class="score-btn flex flex-col items-center p-3 rounded-2xl border-2 border-gray-200 hover:border-pink-300 bg-gray-50" data-value="2">
+                                <span class="text-3xl">🙂</span>
+                                <span class="text-xs mt-1 font-medium text-gray-600">满意</span>
+                            </button>
+                            <button type="button" onclick="selectScore('scoreA', 3)" class="score-btn flex flex-col items-center p-3 rounded-2xl border-2 border-gray-200 hover:border-pink-300 bg-gray-50" data-value="3">
+                                <span class="text-3xl">🤩</span>
+                                <span class="text-xs mt-1 font-medium text-gray-600">超棒</span>
+                            </button>
+                        </div>
+                        <input type="hidden" id="scoreA" value="2">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-3">😍 伴侣满意度</label>
+                        <div class="flex justify-center gap-4" id="scoreB-container">
+                            <button type="button" onclick="selectScore('scoreB', 1)" class="score-btn flex flex-col items-center p-3 rounded-2xl border-2 border-gray-200 hover:border-pink-300 bg-gray-50" data-value="1">
+                                <span class="text-3xl">😕</span>
+                                <span class="text-xs mt-1 font-medium text-gray-600">一般</span>
+                            </button>
+                            <button type="button" onclick="selectScore('scoreB', 2)" class="score-btn flex flex-col items-center p-3 rounded-2xl border-2 border-gray-200 hover:border-pink-300 bg-gray-50" data-value="2">
+                                <span class="text-3xl">🙂</span>
+                                <span class="text-xs mt-1 font-medium text-gray-600">满意</span>
+                            </button>
+                            <button type="button" onclick="selectScore('scoreB', 3)" class="score-btn flex flex-col items-center p-3 rounded-2xl border-2 border-gray-200 hover:border-pink-300 bg-gray-50" data-value="3">
+                                <span class="text-3xl">🤩</span>
+                                <span class="text-xs mt-1 font-medium text-gray-600">超棒</span>
+                            </button>
+                        </div>
+                        <input type="hidden" id="scoreB" value="2">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-3">💞 亲密感</label>
+                        <div class="flex justify-center gap-4" id="intimacy-container">
+                            <button type="button" onclick="selectScore('intimacy', 1)" class="score-btn flex flex-col items-center p-3 rounded-2xl border-2 border-gray-200 hover:border-purple-300 bg-gray-50" data-value="1">
+                                <span class="text-3xl">😐</span>
+                                <span class="text-xs mt-1 font-medium text-gray-600">平淡</span>
+                            </button>
+                            <button type="button" onclick="selectScore('intimacy', 2)" class="score-btn flex flex-col items-center p-3 rounded-2xl border-2 border-gray-200 hover:border-purple-300 bg-gray-50" data-value="2">
+                                <span class="text-3xl">💗</span>
+                                <span class="text-xs mt-1 font-medium text-gray-600">亲密</span>
+                            </button>
+                            <button type="button" onclick="selectScore('intimacy', 3)" class="score-btn flex flex-col items-center p-3 rounded-2xl border-2 border-gray-200 hover:border-purple-300 bg-gray-50" data-value="3">
+                                <span class="text-3xl">🔥</span>
+                                <span class="text-xs mt-1 font-medium text-gray-600">灵魂交融</span>
+                            </button>
+                        </div>
+                        <input type="hidden" id="intimacy" value="2">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-3">😮‍💨 疲惫度</label>
+                        <div class="flex justify-center gap-4" id="tiredness-container">
+                            <button type="button" onclick="selectScore('tiredness', 1)" class="score-btn flex flex-col items-center p-3 rounded-2xl border-2 border-gray-200 hover:border-amber-300 bg-gray-50" data-value="1">
+                                <span class="text-3xl">💪</span>
+                                <span class="text-xs mt-1 font-medium text-gray-600">精力充沛</span>
+                            </button>
+                            <button type="button" onclick="selectScore('tiredness', 2)" class="score-btn flex flex-col items-center p-3 rounded-2xl border-2 border-gray-200 hover:border-amber-300 bg-gray-50" data-value="2">
+                                <span class="text-3xl">😌</span>
+                                <span class="text-xs mt-1 font-medium text-gray-600">微累</span>
+                            </button>
+                            <button type="button" onclick="selectScore('tiredness', 3)" class="score-btn flex flex-col items-center p-3 rounded-2xl border-2 border-gray-200 hover:border-amber-300 bg-gray-50" data-value="3">
+                                <span class="text-3xl">🥱</span>
+                                <span class="text-xs mt-1 font-medium text-gray-600">精疲力竭</span>
+                            </button>
+                        </div>
+                        <input type="hidden" id="tiredness" value="2">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">📝 本次玩法/备注</label>
+                    <textarea id="intimateNote" rows="3" class="w-full px-4 py-3 rounded-xl border-2 border-gray-200 focus:border-pink-500 focus:outline-none resize-none" placeholder="记录本次的玩法、姿势、玩具使用、特殊体验等... ✨"></textarea>
+                </div>
+
+                <button onclick="saveIntimate()" class="w-full bg-gradient-to-r from-pink-500 to-rose-500 text-white py-4 rounded-2xl font-bold text-lg hover:shadow-lg transition-all flex items-center justify-center gap-2">
+                    <span>💾</span> 保存记录
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 🩸 经期记录弹窗 -->
+    <div id="modalPeriod" class="fixed inset-0 z-50 hidden">
+        <div class="absolute inset-0 bg-black/50 backdrop-blur-sm" onclick="closeModal('modalPeriod')"></div>
+        <div class="absolute bottom-0 md:top-1/2 md:left-1/2 md:bottom-auto md:-translate-x-1/2 md:-translate-y-1/2 w-full md:w-[420px] bg-white md:rounded-3xl rounded-t-3xl shadow-2xl slide-in">
+            <div class="sticky top-0 bg-white border-b border-pink-100 p-4 flex items-center justify-between rounded-t-3xl">
+                <h3 class="text-lg font-bold text-gray-800 flex items-center gap-2">🩸 标记经期</h3>
+                <button onclick="closeModal('modalPeriod')" class="p-2 hover:bg-pink-100 rounded-full transition-colors text-xl">❌</button>
+            </div>
+            <div class="p-6 space-y-6">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">📅 开始日期</label>
+                    <input type="date" id="periodStart" class="w-full px-4 py-3 rounded-xl border-2 border-gray-200 focus:border-pink-500 focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">📅 结束日期 (可选)</label>
+                    <input type="date" id="periodEnd" class="w-full px-4 py-3 rounded-xl border-2 border-gray-200 focus:border-pink-500 focus:outline-none">
+                    <p class="text-xs text-gray-500 mt-1">💡 如果不确定结束日期，可以稍后再补充</p>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">💧 流量</label>
+                    <div class="flex gap-2">
+                        <button onclick="selectFlow('light')" class="flow-btn flex-1 py-3 rounded-xl border-2 border-gray-200 hover:border-pink-300 transition-all flex flex-col items-center gap-1" data-flow="light">
+                            <span class="text-xl">💧</span>
+                            <span class="text-sm">少量</span>
+                        </button>
+                        <button onclick="selectFlow('medium')" class="flow-btn flex-1 py-3 rounded-xl border-2 border-pink-500 bg-pink-50 text-pink-700 transition-all flex flex-col items-center gap-1" data-flow="medium">
+                            <span class="text-xl">💧💧</span>
+                            <span class="text-sm">中等</span>
+                        </button>
+                        <button onclick="selectFlow('heavy')" class="flow-btn flex-1 py-3 rounded-xl border-2 border-gray-200 hover:border-pink-300 transition-all flex flex-col items-center gap-1" data-flow="heavy">
+                            <span class="text-xl">💧💧💧</span>
+                            <span class="text-sm">大量</span>
+                        </button>
+                    </div>
+                </div>
+                <button onclick="savePeriod()" class="w-full bg-gradient-to-r from-rose-500 to-red-500 text-white py-4 rounded-2xl font-bold text-lg hover:shadow-lg transition-all flex items-center justify-center gap-2">
+                    <span>💾</span> 保存
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 📋 日期详情弹窗 -->
+    <div id="modalDetail" class="fixed inset-0 z-50 hidden">
+        <div class="absolute inset-0 bg-black/50 backdrop-blur-sm" onclick="closeModal('modalDetail')"></div>
+        <div class="absolute bottom-0 md:top-1/2 md:left-1/2 md:bottom-auto md:-translate-x-1/2 md:-translate-y-1/2 w-full md:w-[520px] bg-white md:rounded-3xl rounded-t-3xl shadow-2xl max-h-[80vh] overflow-y-auto slide-in">
+            <div class="sticky top-0 bg-white border-b border-pink-100 p-4 flex items-center justify-between rounded-t-3xl">
+                <h3 id="detailDate" class="text-lg font-bold text-gray-800 flex items-center gap-2"></h3>
+                <button onclick="closeModal('modalDetail')" class="p-2 hover:bg-pink-100 rounded-full transition-colors text-xl">❌</button>
+            </div>
+            <div id="detailContent" class="p-6"></div>
+        </div>
+    </div>
+
+    <!-- 🔔 提示消息 -->
+    <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 bg-gray-800 text-white px-6 py-3 rounded-full shadow-lg transform -translate-y-20 transition-all duration-300 z-50 flex items-center gap-2">
+        <span id="toastText"></span>
+    </div>
+
+    <script>
+        // 数据存储
+        let appData = {
+            password: '0000',
+            intimateRecords: [],
+            periodRecords: [],
+            settings: { cycleLength: 28, periodLength: 5 }
+        };
+
+        let currentDate = new Date();
+        let selectedDate = null;
+        let selectedFlow = 'medium';
+
+        // 初始化
+        document.addEventListener('DOMContentLoaded', () => {
+            loadData();
+            // PIN输入框自动跳转
+            for (let i = 1; i <= 4; i++) {
+                const el = document.getElementById(`lockPassword${i}`);
+                if (el) {
+                    el.addEventListener('keydown', (e) => {
+                        if (e.key === 'Backspace' && !el.value && i > 1) {
+                            document.getElementById(`lockPassword${i-1}`).focus();
+                        }
+                    });
+                }
+            }
+        });
+
+        function movePin(current) {
+            const val = document.getElementById(`lockPassword${current}`).value;
+            if (val && current < 4) {
+                document.getElementById(`lockPassword${current + 1}`).focus();
+            }
+        }
+
+        function checkPin() {
+            const pin = [1,2,3,4].map(i => document.getElementById(`lockPassword${i}`).value).join('');
+            if (pin.length === 4) {
+                unlockApp();
+            }
+        }
+
+        function loadData() {
+            const saved = localStorage.getItem('intimateAppData');
+            if (saved) {
+                appData = JSON.parse(saved);
+            }
+        }
+
+        function saveData() {
+            localStorage.setItem('intimateAppData', JSON.stringify(appData));
+        }
+
+        function unlockApp() {
+            const input = [1,2,3,4].map(i => document.getElementById(`lockPassword${i}`).value).join('');
+            if (input === appData.password) {
+                document.getElementById('lockScreen').classList.add('hidden');
+                document.getElementById('app').classList.remove('hidden');
+                renderCalendar();
+                showToast('欢迎回来 💕✨');
+            } else {
+                showToast('❌ 密码错误');
+                for (let i = 1; i <= 4; i++) {
+                    document.getElementById(`lockPassword${i}`).value = '';
+                }
+                document.getElementById('lockPassword1').focus();
+            }
+        }
+
+        function showView(view) {
+            ['calendar', 'stats', 'settings'].forEach(v => {
+                document.getElementById(`view-${v}`).classList.add('hidden');
+                document.getElementById(`nav-${v}`).classList.remove('bg-pink-100', 'text-pink-700');
+            });
+            document.getElementById(`view-${view}`).classList.remove('hidden');
+            document.getElementById(`nav-${view}`).classList.add('bg-pink-100', 'text-pink-700');
+
+            if (view === 'stats') renderStats();
+            if (view === 'calendar') renderCalendar();
+        }
+
+        function changeMonth(delta) {
+            currentDate.setMonth(currentDate.getMonth() + delta);
+            renderCalendar();
+        }
+
+        function renderCalendar() {
+            const year = currentDate.getFullYear();
+            const month = currentDate.getMonth();
+            document.getElementById('currentMonth').textContent = `${year}年 ${month + 1}月 📅`;
+
+            const firstDay = new Date(year, month, 1).getDay();
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+            const grid = document.getElementById('calendarGrid');
+            grid.innerHTML = '';
+
+            // 空白填充
+            for (let i = 0; i < firstDay; i++) {
+                grid.appendChild(createDayElement(''));
+            }
+
+            // 日期
+            for (let day = 1; day <= daysInMonth; day++) {
+                const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                const el = createDayElement(day, dateStr);
+                grid.appendChild(el);
+            }
+        }
+
+        function createDayElement(day, dateStr) {
+            const div = document.createElement('div');
+            div.className = 'calendar-day relative aspect-square flex items-center justify-center rounded-xl cursor-pointer text-sm font-medium';
+
+            if (!day) {
+                div.className += ' invisible';
+                return div;
+            }
+
+            const hasIntimate = appData.intimateRecords.some(r => r.date === dateStr);
+            const periodInfo = getPeriodInfo(dateStr);
+            const isPredicted = isPredictedPeriod(dateStr);
+            const isOvulation = isOvulationDay(dateStr);
+            const isToday = dateStr === new Date().toISOString().split('T')[0];
+
+            let bgClass = 'bg-gray-50 text-gray-700 hover:bg-pink-50';
+            let indicators = '';
+
+            if (periodInfo) {
+                bgClass = 'bg-rose-500 text-white hover:bg-rose-600';
+                indicators += '<div class="absolute top-1 right-1 w-2 h-2 bg-white rounded-full sparkle"></div>';
+            } else if (isPredicted) {
+                bgClass = 'bg-rose-200 text-rose-800';
+            } else if (isOvulation) {
+                bgClass = 'bg-amber-100 text-amber-700';
+            }
+
+            if (hasIntimate) {
+                if (!periodInfo) bgClass = 'bg-pink-500 text-white hover:bg-pink-600';
+                indicators += '<div class="absolute bottom-1 left-1/2 -translate-x-1/2 flex gap-0.5">';
+                const records = appData.intimateRecords.filter(r => r.date === dateStr);
+                records.forEach(() => {
+                    indicators += '<div class="w-1.5 h-1.5 bg-white rounded-full sparkle"></div>';
+                });
+                indicators += '</div>';
+            }
+
+            if (isToday) {
+                div.style.border = '2px solid #ec4899';
+            }
+
+            div.className += ' ' + bgClass;
+            div.innerHTML = `<span class="${isToday ? 'font-bold' : ''}">${day}</span>${indicators}`;
+
+            div.onclick = () => showDateDetail(dateStr);
+            return div;
+        }
+
+        function getPeriodInfo(dateStr) {
+            const date = new Date(dateStr);
+            for (const period of appData.periodRecords) {
+                const start = new Date(period.start);
+                const end = period.end ? new Date(period.end) : new Date(start);
+                end.setDate(end.getDate() + (appData.settings.periodLength - 1));
+                if (date >= start && date <= end) {
+                    return period;
+                }
+            }
+            return null;
+        }
+
+        function isPredictedPeriod(dateStr) {
+            const date = new Date(dateStr);
+            const lastPeriod = appData.periodRecords
+                .filter(r => r.end)
+                .sort((a, b) => new Date(b.start) - new Date(a.start))[0];
+
+            if (!lastPeriod) return false;
+
+            const lastStart = new Date(lastPeriod.start);
+            const cycleDays = appData.settings.cycleLength;
+            const nextStart = new Date(lastStart);
+            nextStart.setDate(nextStart.getDate() + cycleDays);
+
+            const nextEnd = new Date(nextStart);
+            nextEnd.setDate(nextEnd.getDate() + appData.settings.periodLength - 1);
+
+            return date >= nextStart && date <= nextEnd;
+        }
+
+        function isOvulationDay(dateStr) {
+            const date = new Date(dateStr);
+            const lastPeriod = appData.periodRecords
+                .filter(r => r.end)
+                .sort((a, b) => new Date(b.start) - new Date(a.start))[0];
+
+            if (!lastPeriod) return false;
+
+            const lastStart = new Date(lastPeriod.start);
+            const ovulationDay = new Date(lastStart);
+            ovulationDay.setDate(ovulationDay.getDate() + 14);
+
+            const diff = Math.abs(date - ovulationDay);
+            return diff <= 24 * 60 * 60 * 1000 * 2; // 排卵期前后2天
+        }
+
+        function showDateDetail(dateStr) {
+            selectedDate = dateStr;
+            document.getElementById('detailDate').textContent = `📅 ${dateStr}`;
+            const content = document.getElementById('detailContent');
+
+            const intimateRecords = appData.intimateRecords.filter(r => r.date === dateStr);
+            const periodInfo = getPeriodInfo(dateStr);
+
+            let html = '';
+
+            if (periodInfo) {
+                html += `
+                    <div class="bg-rose-50 rounded-2xl p-4 mb-4 border-2 border-rose-200">
+                        <div class="flex items-center gap-2 mb-2">
+                            <span class="text-2xl">🩸</span>
+                            <span class="font-bold text-rose-700">经期记录</span>
+                        </div>
+                        <div class="text-sm text-rose-600 space-y-1">
+                            <div>📅 开始: ${periodInfo.start}</div>
+                            ${periodInfo.end ? `<div>📅 结束: ${periodInfo.end}</div>` : '<div>⏳ 进行中...</div>'}
+                            <div>💧 流量: ${periodInfo.flow === 'light' ? '💧 少量' : periodInfo.flow === 'heavy' ? '💧💧💧 大量' : '💧💧 中等'}</div>
+                        </div>
+                    </div>
+                `;
+            }
+
+            if (intimateRecords.length > 0) {
+                intimateRecords.forEach((record, idx) => {
+                    html += `
+                        <div class="bg-pink-50 rounded-2xl p-4 mb-4 border-2 border-pink-200">
+                            <div class="flex items-center justify-between mb-3">
+                                <div class="flex items-center gap-2">
+                                    <span class="text-2xl">💕</span>
+                                    <span class="font-bold text-pink-700">亲密记录 #${idx + 1}</span>
+                                </div>
+                                <button onclick="deleteIntimateRecord('${record.id}')" class="text-red-400 hover:text-red-600 text-sm bg-red-50 px-3 py-1 rounded-full">🗑️ 删除</button>
+                            </div>
+                            <div class="space-y-2 text-sm">
+                                <div class="flex justify-between"><span class="text-gray-600">⏰ 时间</span><span class="font-medium">${getTimeLabel(record.time)}</span></div>
+                                <div class="flex justify-between"><span class="text-gray-600">⏱️ 时长</span><span class="font-medium">${getDurationLabel(record.duration)}</span></div>
+                                <div class="flex justify-between items-center"><span class="text-gray-600">😊 您的满意度</span><span class="font-bold text-pink-600 text-lg">${getScoreEmoji('score', record.scoreA)}</span></div>
+                                <div class="flex justify-between items-center"><span class="text-gray-600">😍 伴侣满意度</span><span class="font-bold text-pink-600 text-lg">${getScoreEmoji('score', record.scoreB)}</span></div>
+                                <div class="flex justify-between items-center"><span class="text-gray-600">💞 亲密感</span><span class="font-bold text-purple-600 text-lg">${getScoreEmoji('intimacy', record.intimacy)}</span></div>
+                                <div class="flex justify-between items-center"><span class="text-gray-600">😮‍💨 疲惫度</span><span class="font-bold text-amber-600 text-lg">${getScoreEmoji('tiredness', record.tiredness)}</span></div>
+                                ${record.note ? `<div class="mt-3 p-3 bg-white rounded-xl border border-pink-100"><div class="text-gray-500 text-xs mb-1">📝 备注</div><div class="text-gray-800 whitespace-pre-wrap">${escapeHtml(record.note)}</div></div>` : ''}
+                            </div>
+                        </div>
+                    `;
+                });
+            }
+
+            if (!periodInfo && intimateRecords.length === 0) {
+                html = `
+                    <div class="text-center py-8 text-gray-400">
+                        <div class="text-5xl mb-3">📭</div>
+                        <p class="text-lg mb-1">这一天还没有记录</p>
+                        <p class="text-sm mb-4">快来添加第一条记录吧 ✨</p>
+                        <div class="flex gap-2 justify-center">
+                            <button onclick="closeModal('modalDetail'); openQuickAdd('intimate', '${dateStr}')" class="px-5 py-3 bg-pink-500 text-white rounded-xl text-sm hover:bg-pink-600 font-medium flex items-center gap-1">💕 记录亲密</button>
+                            <button onclick="closeModal('modalDetail'); openQuickAdd('period', '${dateStr}')" class="px-5 py-3 bg-rose-500 text-white rounded-xl text-sm hover:bg-rose-600 font-medium flex items-center gap-1">🩸 标记经期</button>
+                        </div>
+                    </div>
+                `;
+            } else {
+                html += `
+                    <div class="flex gap-2 mt-4">
+                        <button onclick="closeModal('modalDetail'); openQuickAdd('intimate', '${dateStr}')" class="flex-1 py-3 bg-pink-100 text-pink-700 rounded-xl font-medium hover:bg-pink-200 transition-colors flex items-center justify-center gap-1">➕ 添加亲密记录</button>
+                        ${!periodInfo ? `<button onclick="closeModal('modalDetail'); openQuickAdd('period', '${dateStr}')" class="flex-1 py-3 bg-rose-100 text-rose-700 rounded-xl font-medium hover:bg-rose-200 transition-colors flex items-center justify-center gap-1">➕ 标记经期</button>` : ''}
+                    </div>
+                `;
+            }
+
+            content.innerHTML = html;
+            document.getElementById('modalDetail').classList.remove('hidden');
+        }
+
+        function getScoreEmoji(type, value) {
+            const scoreMap = {
+                score: { 1: '😕 一般', 2: '🙂 满意', 3: '🤩 超棒' },
+                intimacy: { 1: '😐 平淡', 2: '💗 亲密', 3: '🔥 灵魂交融' },
+                tiredness: { 1: '💪 精力充沛', 2: '😌 微累', 3: '🥱 精疲力竭' }
+            };
+            return scoreMap[type]?.[value] || value;
+        }
+
+        function getTimeLabel(val) {
+            const map = { morning: '🌅 早晨', afternoon: '🌤️ 下午', evening: '🌙 晚上', night: '🌃 深夜' };
+            return map[val] || val;
+        }
+
+        function getDurationLabel(val) {
+            const map = { short: '⚡ < 15分钟', medium: '🔥 15-30分钟', long: '💫 30-60分钟', verylong: '🌟 > 60分钟' };
+            return map[val] || val;
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function openQuickAdd(type, date) {
+            const today = date || new Date().toISOString().split('T')[0];
+            if (type === 'intimate') {
+                document.getElementById('intimateDate').value = today;
+                // 重置评分
+                ['scoreA', 'scoreB', 'intimacy', 'tiredness'].forEach(id => {
+                    selectScore(id, 2);
+                });
+                document.getElementById('intimateNote').value = '';
+                document.getElementById('modalIntimate').classList.remove('hidden');
+            } else {
+                document.getElementById('periodStart').value = today;
+                document.getElementById('modalPeriod').classList.remove('hidden');
+            }
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+        }
+
+        // 3分制评分选择
+        function selectScore(field, value) {
+            document.getElementById(field).value = value;
+            const container = document.getElementById(`${field}-container`);
+            const buttons = container.querySelectorAll('.score-btn');
+
+            buttons.forEach(btn => {
+                const btnValue = parseInt(btn.dataset.value);
+                if (btnValue === value) {
+                    btn.classList.add('selected');
+                    // 根据字段类型设置不同颜色
+                    if (field === 'scoreA' || field === 'scoreB') {
+                        btn.className = btn.className.replace(/bg-\w+-50|border-\w+-300/g, '');
+                        btn.classList.add('bg-pink-100', 'border-pink-500', 'text-pink-700');
+                    } else if (field === 'intimacy') {
+                        btn.className = btn.className.replace(/bg-\w+-50|border-\w+-300/g, '');
+                        btn.classList.add('bg-purple-100', 'border-purple-500', 'text-purple-700');
+                    } else if (field === 'tiredness') {
+                        btn.className = btn.className.replace(/bg-\w+-50|border-\w+-300/g, '');
+                        btn.classList.add('bg-amber-100', 'border-amber-500', 'text-amber-700');
+                    }
+                } else {
+                    btn.classList.remove('selected');
+                    btn.className = btn.className.replace(/bg-\w+-100|border-\w+-500|text-\w+-700/g, '');
+                    btn.classList.add('bg-gray-50', 'border-gray-200');
+                }
+            });
+        }
+
+        function selectFlow(flow) {
+            selectedFlow = flow;
+            document.querySelectorAll('.flow-btn').forEach(btn => {
+                if (btn.dataset.flow === flow) {
+                    btn.classList.add('border-pink-500', 'bg-pink-50', 'text-pink-700');
+                    btn.classList.remove('border-gray-200');
+                } else {
+                    btn.classList.remove('border-pink-500', 'bg-pink-50', 'text-pink-700');
+                    btn.classList.add('border-gray-200');
+                }
+            });
+        }
+
+        function saveIntimate() {
+            const record = {
+                id: Date.now().toString(),
+                date: document.getElementById('intimateDate').value,
+                time: document.getElementById('intimateTime').value,
+                duration: document.getElementById('intimateDuration').value,
+                scoreA: parseInt(document.getElementById('scoreA').value),
+                scoreB: parseInt(document.getElementById('scoreB').value),
+                intimacy: parseInt(document.getElementById('intimacy').value),
+                tiredness: parseInt(document.getElementById('tiredness').value),
+                note: document.getElementById('intimateNote').value.trim(),
+                createdAt: new Date().toISOString()
+            };
+
+            if (!record.date) {
+                showToast('❗ 请选择日期');
+                return;
+            }
+
+            appData.intimateRecords.push(record);
+            saveData();
+            closeModal('modalIntimate');
+            renderCalendar();
+            showToast('💕 记录已保存 ✨');
+        }
+
+        function savePeriod() {
+            const start = document.getElementById('periodStart').value;
+            const end = document.getElementById('periodEnd').value;
+
+            if (!start) {
+                showToast('❗ 请选择开始日期');
+                return;
+            }
+
+            if (end && new Date(end) < new Date(start)) {
+                showToast('❗ 结束日期不能早于开始日期');
+                return;
+            }
+
+            const existingIndex = appData.periodRecords.findIndex(p => {
+                const ps = new Date(p.start);
+                const pe = p.end ? new Date(p.end) : ps;
+                const ns = new Date(start);
+                const ne = end ? new Date(end) : ns;
+                return (ns >= ps && ns <= pe) || (ne >= ps && ne <= pe) || (ns <= ps && ne >= pe);
+            });
+
+            const newRecord = {
+                id: Date.now().toString(),
+                start: start,
+                end: end || null,
+                flow: selectedFlow,
+                createdAt: new Date().toISOString()
+            };
+
+            if (existingIndex >= 0) {
+                appData.periodRecords[existingIndex] = newRecord;
+            } else {
+                appData.periodRecords.push(newRecord);
+            }
+
+            saveData();
+            closeModal('modalPeriod');
+            renderCalendar();
+            showToast('🩸 经期记录已保存');
+        }
+
+        function deleteIntimateRecord(id) {
+            if (!confirm('🗑️ 确定要删除这条记录吗？')) return;
+            appData.intimateRecords = appData.intimateRecords.filter(r => r.id !== id);
+            saveData();
+            closeModal('modalDetail');
+            renderCalendar();
+            showToast('🗑️ 记录已删除');
+        }
+
+        function renderStats() {
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = now.getMonth();
+
+            const monthRecords = appData.intimateRecords.filter(r => {
+                const d = new Date(r.date);
+                return d.getFullYear() === year && d.getMonth() === month;
+            });
+
+            document.getElementById('statTotalTimes').textContent = monthRecords.length;
+
+            const avgScore = monthRecords.length > 0 
+                ? (monthRecords.reduce((sum, r) => sum + (r.scoreA + r.scoreB) / 2, 0) / monthRecords.length).toFixed(1)
+                : '0';
+            document.getElementById('statAvgScore').textContent = avgScore;
+
+            const lastPeriod = appData.periodRecords
+                .filter(r => r.end)
+                .sort((a, b) => new Date(b.start) - new Date(a.start))[0];
+
+            if (lastPeriod) {
+                const lastStart = new Date(lastPeriod.start);
+                const daysSince = Math.floor((now - lastStart) / (1000 * 60 * 60 * 24));
+                document.getElementById('statCycleDay').textContent = daysSince + 1;
+            } else {
+                document.getElementById('statCycleDay').textContent = '-';
+            }
+
+            renderCharts();
+        }
+
+        function renderCharts() {
+            // 满意度趋势
+            const recentRecords = [...appData.intimateRecords]
+                .sort((a, b) => new Date(a.date) - new Date(b.date))
+                .slice(-10);
+
+            const ctx1 = document.getElementById('satisfactionChart').getContext('2d');
+            new Chart(ctx1, {
+                type: 'line',
+                data: {
+                    labels: recentRecords.map(r => r.date.slice(5)),
+                    datasets: [{
+                        label: '平均满意度',
+                        data: recentRecords.map(r => (r.scoreA + r.scoreB) / 2),
+                        borderColor: '#ec4899',
+                        backgroundColor: 'rgba(236, 72, 153, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: { legend: { display: false } },
+                    scales: { y: { min: 1, max: 3, ticks: { stepSize: 1 } } }
+                }
+            });
+
+            // 月度频率
+            const months = [];
+            const counts = [];
+            for (let i = 5; i >= 0; i--) {
+                const d = new Date();
+                d.setMonth(d.getMonth() - i);
+                const y = d.getFullYear();
+                const m = d.getMonth();
+                const count = appData.intimateRecords.filter(r => {
+                    const rd = new Date(r.date);
+                    return rd.getFullYear() === y && rd.getMonth() === m;
+                }).length;
+                months.push(`${m + 1}月`);
+                counts.push(count);
+            }
+
+            const ctx2 = document.getElementById('frequencyChart').getContext('2d');
+            new Chart(ctx2, {
+                type: 'bar',
+                data: {
+                    labels: months,
+                    datasets: [{
+                        label: '次数',
+                        data: counts,
+                        backgroundColor: '#a855f7',
+                        borderRadius: 8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: { legend: { display: false } }
+                }
+            });
+
+            // 维度分析
+            const allRecords = appData.intimateRecords;
+            if (allRecords.length > 0) {
+                const avgIntimacy = allRecords.reduce((s, r) => s + r.intimacy, 0) / allRecords.length;
+                const avgTiredness = allRecords.reduce((s, r) => s + r.tiredness, 0) / allRecords.length;
+                const avgScoreA = allRecords.reduce((s, r) => s + r.scoreA, 0) / allRecords.length;
+                const avgScoreB = allRecords.reduce((s, r) => s + r.scoreB, 0) / allRecords.length;
+
+                const ctx3 = document.getElementById('dimensionChart').getContext('2d');
+                new Chart(ctx3, {
+                    type: 'radar',
+                    data: {
+                        labels: ['😊 您的满意度', '😍 伴侣满意度', '💞 亲密感', '💪 精力(反向)'],
+                        datasets: [{
+                            label: '平均得分',
+                            data: [avgScoreA, avgScoreB, avgIntimacy, 4 - avgTiredness],
+                            backgroundColor: 'rgba(236, 72, 153, 0.2)',
+                            borderColor: '#ec4899',
+                            pointBackgroundColor: '#ec4899'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        scales: {
+                            r: {
+                                min: 0,
+                                max: 3,
+                                ticks: { stepSize: 1 }
+                            }
+                        }
+                    }
+                });
+            } else {
+                document.getElementById('dimensionChart').parentElement.innerHTML = '<div class="text-center py-8 text-gray-400"><div class="text-4xl mb-2">📊</div><p>暂无足够数据</p></div>';
+            }
+        }
+
+        function changePassword() {
+            const newPass = document.getElementById('newPassword').value;
+            if (!newPass || newPass.length !== 4 || !/^\d+$/.test(newPass)) {
+                showToast('❗ 请输入4位数字密码');
+                return;
+            }
+            appData.password = newPass;
+            saveData();
+            document.getElementById('newPassword').value = '';
+            showToast('🔐 密码已修改 ✓');
+        }
+
+        function exportData() {
+            const dataStr = JSON.stringify(appData, null, 2);
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `💕亲密记录备份_${new Date().toISOString().split('T')[0]}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('💾 数据已导出 ✓');
+        }
+
+        function importData(input) {
+            const file = input.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    if (data.intimateRecords && data.periodRecords) {
+                        appData = data;
+                        saveData();
+                        renderCalendar();
+                        showToast('🔄 数据导入成功 ✓');
+                    } else {
+                        showToast('❌ 文件格式错误');
+                    }
+                } catch (err) {
+                    showToast('❌ 导入失败');
+                }
+            };
+            reader.readAsText(file);
+            input.value = '';
+        }
+
+        function clearAllData() {
+            if (!confirm('⚠️ 确定要清除所有数据吗？此操作不可恢复！')) return;
+            if (!confirm('🗑️ 再次确认：所有记录将被永久删除？')) return;
+
+            appData = {
+                password: appData.password,
+                intimateRecords: [],
+                periodRecords: [],
+                settings: { cycleLength: 28, periodLength: 5 }
+            };
+            saveData();
+            renderCalendar();
+            showToast('🗑️ 所有数据已清除');
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastText').textContent = msg;
+            toast.classList.remove('-translate-y-20');
+            toast.classList.add('translate-y-0');
+            setTimeout(() => {
+                toast.classList.remove('translate-y-0');
+                toast.classList.add('-translate-y-20');
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
